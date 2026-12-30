@@ -1,0 +1,42 @@
+[package]
+name = "iced-metro"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Windows 8 Modern UI / Metro design system and widget library for Iced 0.14"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SodalisRetro/iced-metro"
+keywords = ["iced", "metro", "theme", "ui", "gui"]
+categories = ["gui"]
+
+[features]
+default = []
+markdown = ["iced/markdown"]
+svg = ["iced/svg"]
+system-theme = ["dep:winreg"]
+
+[dependencies]
+iced = { version = "0.14", default-features = false, features = ["canvas", "advanced", "thread-pool"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+winreg = { version = "0.55", optional = true }
+
+[dev-dependencies]
+iced = { version = "0.14", features = ["wgpu", "tiny-skia", "tokio", "canvas", "markdown", "svg"] }
+
+[[example]]
+name = "gallery"
+path = "examples/gallery/main.rs"
+required-features = ["markdown"]
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.iced_tiny_skia]
+opt-level = 3
+
+[profile.dev.package.swash]
+opt-level = 3
+
+[profile.dev.package.cosmic-text]
+opt-level = 3
