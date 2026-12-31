@@ -18,11 +18,21 @@ pub enum CommandBarPlacement {
     Top,
 }
 
+/// Icon content rendered inside a circular [`CommandBar`] button.
+#[derive(Debug, Clone)]
+pub enum CommandIcon {
+    /// Short text/Unicode glyph (legacy fallback).
+    Glyph(String),
+    /// Monochrome SVG bytes tinted to the button foreground and pixel-centered.
+    #[cfg(feature = "svg")]
+    Svg(&'static [u8]),
+}
+
 /// Circular command item displayed inside a [`CommandBar`].
 #[derive(Debug, Clone)]
 pub struct CommandItem<Message> {
-    /// Short icon glyph rendered inside the `40 × 40px` circle button.
-    pub icon: String,
+    /// Icon rendered inside the `38 × 38px` circle button.
+    pub icon: CommandIcon,
     /// Short label shown beneath the circle button.
     pub label: String,
     /// Message emitted when pressed (`None` renders disabled).
@@ -30,21 +40,47 @@ pub struct CommandItem<Message> {
 }
 
 impl<Message> CommandItem<Message> {
-    /// Creates a new enabled [`CommandItem`].
+    /// Creates a new enabled [`CommandItem`] using a text glyph.
     #[must_use]
     pub fn new(icon: impl Into<String>, label: impl Into<String>, on_press: Message) -> Self {
         Self {
-            icon: icon.into(),
+            icon: CommandIcon::Glyph(icon.into()),
             label: label.into(),
             on_press: Some(on_press),
         }
     }
 
-    /// Creates a disabled [`CommandItem`].
+    /// Creates a disabled [`CommandItem`] using a text glyph.
     #[must_use]
     pub fn disabled(icon: impl Into<String>, label: impl Into<String>) -> Self {
         Self {
-            icon: icon.into(),
+            icon: CommandIcon::Glyph(icon.into()),
+            label: label.into(),
+            on_press: None,
+        }
+    }
+
+    /// Creates a new enabled [`CommandItem`] using monochrome SVG icon bytes.
+    #[cfg(feature = "svg")]
+    #[must_use]
+    pub fn with_svg(
+        svg_bytes: &'static [u8],
+        label: impl Into<String>,
+        on_press: Message,
+    ) -> Self {
+        Self {
+            icon: CommandIcon::Svg(svg_bytes),
+            label: label.into(),
+            on_press: Some(on_press),
+        }
+    }
+
+    /// Creates a disabled [`CommandItem`] using monochrome SVG icon bytes.
+    #[cfg(feature = "svg")]
+    #[must_use]
+    pub fn disabled_svg(svg_bytes: &'static [u8], label: impl Into<String>) -> Self {
+        Self {
+            icon: CommandIcon::Svg(svg_bytes),
             label: label.into(),
             on_press: None,
         }
@@ -116,8 +152,26 @@ impl<'a, Message: Clone + 'a> CommandBar<'a, Message> {
         bar_row = bar_row.push(iced::widget::space::horizontal());
 
         for cmd in self.commands {
+            let icon_el: Element<'a, Message, MetroTheme> = match cmd.icon {
+                CommandIcon::Glyph(g) => text(g).size(16.0).line_height(1.0).into(),
+                #[cfg(feature = "svg")]
+                CommandIcon::Svg(bytes) => {
+                    let svg_class = if cmd.on_press.is_some() {
+                        crate::style::svg::SvgClass::Primary
+                    } else {
+                        crate::style::svg::SvgClass::Custom(theme.neutral().text_disabled)
+                    };
+                    iced::widget::svg(iced::widget::svg::Handle::from_memory(bytes))
+                        .width(Length::Fixed(18.0))
+                        .height(Length::Fixed(18.0))
+                        .content_fit(iced::ContentFit::Contain)
+                        .class(svg_class)
+                        .into()
+                }
+            };
+
             let mut circle = button(
-                container(text(cmd.icon).size(16.0).line_height(1.0))
+                container(icon_el)
                     .width(Length::Fill)
                     .height(Length::Fill)
                     .center_x(Length::Fill)

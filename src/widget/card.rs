@@ -19,11 +19,23 @@ pub enum StripEdge {
     Top,
 }
 
-/// Practical flat Metro card with optional accent strip, selection corner triangle,
+/// Selection indicator style rendered in the top-right corner of a [`MetroCard`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SelectionIndicator {
+    /// Classic Windows 8.0 top-right corner triangle (shown only when selected).
+    #[default]
+    CornerTriangle,
+    /// Windows 8.1 / UWP top-right sharp square checkbox (hollow in selection mode, filled when selected).
+    CheckBox,
+}
+
+/// Practical flat Metro card with optional accent strip, selection indicator,
 /// clickable header/body region, progress slot, and separate bottom actions row.
 pub struct MetroCard<'a, Message> {
     accent_strip: Option<Color>,
     strip_edge: StripEdge,
+    selection_indicator: SelectionIndicator,
+    selection_mode: bool,
     selected: bool,
     header: Option<Element<'a, Message, MetroTheme>>,
     body: Option<Element<'a, Message, MetroTheme>>,
@@ -45,6 +57,8 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
         Self {
             accent_strip: None,
             strip_edge: StripEdge::Left,
+            selection_indicator: SelectionIndicator::CornerTriangle,
+            selection_mode: false,
             selected: false,
             header: None,
             body: None,
@@ -68,7 +82,21 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
         self
     }
 
-    /// Marks the card as selected (`2px accent` border + Win8 top-right checkmark triangle).
+    /// Sets the selection indicator style (`CornerTriangle` or `CheckBox`).
+    #[must_use]
+    pub fn selection_indicator(mut self, indicator: SelectionIndicator) -> Self {
+        self.selection_indicator = indicator;
+        self
+    }
+
+    /// Shows the hollow `CheckBox` indicator while multi-select mode is active.
+    #[must_use]
+    pub fn selection_mode(mut self, active: bool) -> Self {
+        self.selection_mode = active;
+        self
+    }
+
+    /// Marks the card as selected (`2px accent` border + selection indicator).
     #[must_use]
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
@@ -134,9 +162,12 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
             upper_col = upper_col.push(progress);
         }
 
+        let show_checkbox = self.selection_indicator == SelectionIndicator::CheckBox
+            && (self.selection_mode || self.selected);
+
         let upper_padding = Padding {
             top: 14.0 + strip_pad_top,
-            right: 14.0,
+            right: if show_checkbox { 40.0 } else { 14.0 },
             bottom: if self.actions.is_some() { 10.0 } else { 14.0 },
             left: 14.0 + strip_pad_left,
         };
@@ -192,7 +223,31 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
             layers.push(strip.into());
         }
 
-        if self.selected {
+        if show_checkbox {
+            let checkbox = SelectionCheckBox {
+                selected: self.selected,
+                fill: theme.accent().base,
+                check: theme.accent().on_accent,
+                hollow_fill: theme.neutral().surface,
+                hollow_border: theme.neutral().border_strong,
+            };
+            layers.push(
+                container(
+                    Canvas::new(checkbox)
+                        .width(Length::Fixed(20.0))
+                        .height(Length::Fixed(20.0)),
+                )
+                .width(Length::Fill)
+                .padding(Padding {
+                    top: 10.0,
+                    right: 10.0,
+                    bottom: 0.0,
+                    left: 0.0,
+                })
+                .align_x(iced::alignment::Horizontal::Right)
+                .into(),
+            );
+        } else if self.selected {
             let corner = SelectionCorner {
                 fill: theme.accent().base,
                 check: theme.accent().on_accent,
@@ -250,9 +305,9 @@ impl<Message> canvas::Program<Message, MetroTheme> for SelectionCorner {
         let h = bounds.height;
 
         let triangle = Path::new(|builder| {
-            builder.move_to(Point::new(0.0, 0.0));
-            builder.line_to(Point::new(w, 0.0));
-            builder.line_to(Point::new(w, h));
+            builder.move_to(Point::new(0.0, -1.0));
+            builder.line_to(Point::new(w + 1.0, -1.0));
+            builder.line_to(Point::new(w + 1.0, h));
             builder.close();
         });
         frame.fill(&triangle, self.fill);
@@ -268,6 +323,60 @@ impl<Message> canvas::Program<Message, MetroTheme> for SelectionCorner {
                 .with_color(self.check)
                 .with_width(2.0),
         );
+
+        vec![frame.into_geometry()]
+    }
+}
+
+struct SelectionCheckBox {
+    selected: bool,
+    fill: Color,
+    check: Color,
+    hollow_fill: Color,
+    hollow_border: Color,
+}
+
+impl<Message> canvas::Program<Message, MetroTheme> for SelectionCheckBox {
+    type State = ();
+
+    fn draw(
+        &self,
+        _state: &Self::State,
+        renderer: &Renderer,
+        _theme: &MetroTheme,
+        bounds: Rectangle,
+        _cursor: mouse::Cursor,
+    ) -> Vec<Geometry> {
+        let mut frame = canvas::Frame::new(renderer, bounds.size());
+        let w = bounds.width;
+        let h = bounds.height;
+
+        if self.selected {
+            frame.fill_rectangle(Point::ORIGIN, bounds.size(), self.fill);
+            let check = Path::new(|builder| {
+                builder.move_to(Point::new(w * (4.5 / 20.0), h * (10.2 / 20.0)));
+                builder.line_to(Point::new(w * (8.3 / 20.0), h * (14.0 / 20.0)));
+                builder.line_to(Point::new(w * (15.6 / 20.0), h * (6.2 / 20.0)));
+            });
+            frame.stroke(
+                &check,
+                Stroke::default()
+                    .with_color(self.check)
+                    .with_width(2.0),
+            );
+        } else {
+            frame.fill_rectangle(Point::ORIGIN, bounds.size(), self.hollow_fill);
+            let rect = Path::rectangle(
+                Point::new(1.0, 1.0),
+                iced::Size::new((w - 2.0).max(0.0), (h - 2.0).max(0.0)),
+            );
+            frame.stroke(
+                &rect,
+                Stroke::default()
+                    .with_color(self.hollow_border)
+                    .with_width(2.0),
+            );
+        }
 
         vec![frame.into_geometry()]
     }

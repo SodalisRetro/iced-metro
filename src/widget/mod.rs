@@ -16,9 +16,9 @@ pub mod window_chrome;
 
 pub use animation::{Transition, ease_out_cubic, ease_out_expo};
 pub use badge::{BadgeStyle, BadgeVariant, badge};
-pub use card::{MetroCard, StripEdge};
+pub use card::{MetroCard, SelectionIndicator, StripEdge};
 pub use card_grid::{GridBreakpoints, columns_for_width, responsive_card_grid};
-pub use command_bar::{CommandBar, CommandBarPlacement, CommandItem};
+pub use command_bar::{CommandBar, CommandBarPlacement, CommandIcon, CommandItem};
 pub use dialog::ContentDialog;
 pub use flyout::Flyout;
 pub use info_bar::InfoBar;
