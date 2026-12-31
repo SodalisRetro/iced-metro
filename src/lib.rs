@@ -6,7 +6,7 @@
 //! - [`style`]: Layer 1 `iced 0.14` `Catalog` implementations and strongly typed `Class` enums.
 //! - [`widget`]: Layer 2 composite and custom Metro widgets (`VerticalNavRail`, `PivotBar`,
 //!   `MetroCard`, `ResponsiveCardGrid`, `ProgressDots`, `Flyout`, `ContentDialog`, `CommandBar`,
-//!   `InfoBar`, `PriorityList`, `Badge`, and optional `WindowChrome`).
+//!   `InfoBar`, `PriorityList`, `Badge`, `DatePicker`, `TimePicker`, and optional `WindowChrome`).
 //! - [`platform`]: Optional Windows system theme and DWM accent color detection.
 
 pub mod platform;
