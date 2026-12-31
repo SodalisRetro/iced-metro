@@ -7,7 +7,7 @@ use iced::{Color, Element, Length, Padding, Point, Rectangle, Renderer};
 
 use crate::style::button::ButtonClass;
 use crate::style::container::ContainerClass;
-use crate::theme::{ACCENT_STRIP_WIDTH, MetroTheme};
+use crate::theme::{ACCENT_STRIP_WIDTH, BORDER_INTERACTIVE, BORDER_SUBTLE, MetroTheme};
 
 /// Edge along which the `4px` product/category accent strip is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -209,6 +209,12 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
             );
         }
 
+        let border_inset = if self.selected {
+            BORDER_INTERACTIVE
+        } else {
+            BORDER_SUBTLE
+        };
+
         let class = if self.selected {
             ContainerClass::CardSelected
         } else {
@@ -217,6 +223,7 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
 
         container(stack(layers))
             .width(Length::Fill)
+            .padding(border_inset)
             .class(class)
             .into()
     }

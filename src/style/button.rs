@@ -359,31 +359,24 @@ impl Catalog for MetroTheme {
                     ..base
                 },
             },
-            ButtonClass::CardSurface { selected } => match status {
-                Status::Active => Style {
-                    background: Some(Background::Color(if selected {
-                        mix_color(n.surface, a.base, 0.06)
-                    } else {
-                        n.surface
-                    })),
-                    text_color: n.text_primary,
-                    border: sharp_border(0.0, Color::TRANSPARENT),
-                    ..base
-                },
-                Status::Hovered => Style {
-                    background: Some(Background::Color(n.surface_hover)),
+            ButtonClass::CardSurface { selected: _ } => match status {
+                Status::Active | Status::Hovered => Style {
+                    background: None,
                     text_color: n.text_primary,
                     border: sharp_border(0.0, Color::TRANSPARENT),
                     ..base
                 },
                 Status::Pressed => Style {
-                    background: Some(Background::Color(n.surface_pressed)),
+                    background: Some(Background::Color(Color {
+                        a: 0.04,
+                        ..n.text_primary
+                    })),
                     text_color: n.text_primary,
                     border: sharp_border(0.0, Color::TRANSPARENT),
                     ..base
                 },
                 Status::Disabled => Style {
-                    background: Some(Background::Color(n.surface)),
+                    background: None,
                     text_color: n.text_disabled,
                     border: sharp_border(0.0, Color::TRANSPARENT),
                     ..base
