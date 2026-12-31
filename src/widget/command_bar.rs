@@ -191,6 +191,7 @@ impl<'a, Message: Clone + 'a> CommandBar<'a, Message> {
                     .font(font_for(locale, caption_scale.weight()))
                     .class(TextClass::Secondary),
             ]
+            .width(Length::Fixed(76.0))
             .spacing(4)
             .align_x(Alignment::Center)
             .into()

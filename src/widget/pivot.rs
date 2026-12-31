@@ -93,14 +93,7 @@ impl<'a, Id: Clone + PartialEq + 'a, Message: Clone + 'a> PivotBar<'a, Id, Messa
             let mut label_row = row![
                 text(tab.label)
                     .size(pivot_scale.size())
-                    .font(font_for(
-                        locale,
-                        if active {
-                            iced::font::Weight::Normal
-                        } else {
-                            iced::font::Weight::Light
-                        },
-                    ))
+                    .font(font_for(locale, iced::font::Weight::Normal))
                     .line_height(iced::widget::text::LineHeight::Relative(
                         pivot_scale.line_height()
                     )),

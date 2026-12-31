@@ -207,7 +207,19 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
             );
         }
 
-        let mut layers: Vec<Element<'a, Message, MetroTheme>> = vec![card_col.into()];
+        let border_inset = if self.selected {
+            BORDER_INTERACTIVE
+        } else {
+            BORDER_SUBTLE
+        };
+        let extra = (BORDER_INTERACTIVE - border_inset).max(0.0);
+
+        let mut layers: Vec<Element<'a, Message, MetroTheme>> = vec![
+            container(card_col)
+                .width(Length::Fill)
+                .padding(extra)
+                .into(),
+        ];
 
         if let Some(strip_color) = self.accent_strip {
             let strip = match self.strip_edge {
@@ -239,8 +251,8 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
                 )
                 .width(Length::Fill)
                 .padding(Padding {
-                    top: 10.0,
-                    right: 10.0,
+                    top: 10.0 + extra,
+                    right: 10.0 + extra,
                     bottom: 0.0,
                     left: 0.0,
                 })
@@ -263,12 +275,6 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
                 .into(),
             );
         }
-
-        let border_inset = if self.selected {
-            BORDER_INTERACTIVE
-        } else {
-            BORDER_SUBTLE
-        };
 
         let class = if self.selected {
             ContainerClass::CardSelected
