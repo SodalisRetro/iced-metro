@@ -90,6 +90,7 @@ impl<Message> CommandItem<Message> {
 /// Contextual AppBar / CommandBar overlay hosting circular Metro command buttons.
 pub struct CommandBar<'a, Message> {
     visible: bool,
+    left_commands: Vec<CommandItem<Message>>,
     left_summary: Option<String>,
     commands: Vec<CommandItem<Message>>,
     placement: CommandBarPlacement,
@@ -102,11 +103,19 @@ impl<'a, Message: Clone + 'a> CommandBar<'a, Message> {
     pub fn new(visible: bool, commands: Vec<CommandItem<Message>>) -> Self {
         Self {
             visible,
+            left_commands: Vec::new(),
             left_summary: None,
             commands,
             placement: CommandBarPlacement::Bottom,
             _marker: std::marker::PhantomData,
         }
+    }
+
+    /// Sets circular command items displayed on the left edge (e.g. Select All).
+    #[must_use]
+    pub fn left_commands(mut self, commands: Vec<CommandItem<Message>>) -> Self {
+        self.left_commands = commands;
+        self
     }
 
     /// Sets an optional summary string displayed on the left side (e.g. `"已选择 2 项"`).
@@ -140,18 +149,7 @@ impl<'a, Message: Clone + 'a> CommandBar<'a, Message> {
 
         let mut bar_row = row![].spacing(18).align_y(Alignment::Center);
 
-        if let Some(summary) = self.left_summary {
-            bar_row = bar_row.push(
-                text(summary)
-                    .size(body_scale.size())
-                    .font(font_for(locale, iced::font::Weight::Semibold))
-                    .class(TextClass::Primary),
-            );
-        }
-
-        bar_row = bar_row.push(iced::widget::space::horizontal());
-
-        for cmd in self.commands {
+        let build_item = |cmd: CommandItem<Message>| -> Element<'a, Message, MetroTheme> {
             let icon_el: Element<'a, Message, MetroTheme> = match cmd.icon {
                 CommandIcon::Glyph(g) => text(g).size(16.0).line_height(1.0).into(),
                 #[cfg(feature = "svg")]
@@ -186,7 +184,7 @@ impl<'a, Message: Clone + 'a> CommandBar<'a, Message> {
                 circle = circle.on_press(msg);
             }
 
-            let item_col = column![
+            column![
                 circle,
                 text(cmd.label)
                     .size(caption_scale.size())
@@ -194,9 +192,27 @@ impl<'a, Message: Clone + 'a> CommandBar<'a, Message> {
                     .class(TextClass::Secondary),
             ]
             .spacing(4)
-            .align_x(Alignment::Center);
+            .align_x(Alignment::Center)
+            .into()
+        };
 
-            bar_row = bar_row.push(item_col);
+        for cmd in self.left_commands {
+            bar_row = bar_row.push(build_item(cmd));
+        }
+
+        if let Some(summary) = self.left_summary {
+            bar_row = bar_row.push(
+                text(summary)
+                    .size(body_scale.size())
+                    .font(font_for(locale, iced::font::Weight::Semibold))
+                    .class(TextClass::Primary),
+            );
+        }
+
+        bar_row = bar_row.push(iced::widget::space::horizontal());
+
+        for cmd in self.commands {
+            bar_row = bar_row.push(build_item(cmd));
         }
 
         let bar = opaque(
