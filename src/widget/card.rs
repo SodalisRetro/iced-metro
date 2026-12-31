@@ -42,6 +42,7 @@ pub struct MetroCard<'a, Message> {
     progress: Option<Element<'a, Message, MetroTheme>>,
     actions: Option<Element<'a, Message, MetroTheme>>,
     on_press: Option<Message>,
+    on_right_press: Option<Message>,
 }
 
 impl<'a, Message: Clone + 'a> Default for MetroCard<'a, Message> {
@@ -65,6 +66,7 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
             progress: None,
             actions: None,
             on_press: None,
+            on_right_press: None,
         }
     }
 
@@ -135,6 +137,13 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
     #[must_use]
     pub fn on_press(mut self, message: Message) -> Self {
         self.on_press = Some(message);
+        self
+    }
+
+    /// Sets the message emitted when right-clicking anywhere on the card.
+    #[must_use]
+    pub fn on_right_press(mut self, message: Message) -> Self {
+        self.on_right_press = Some(message);
         self
     }
 
@@ -282,11 +291,18 @@ impl<'a, Message: Clone + 'a> MetroCard<'a, Message> {
             ContainerClass::Card
         };
 
-        container(stack(layers))
+        let card_container = container(stack(layers))
             .width(Length::Fill)
             .padding(border_inset)
-            .class(class)
-            .into()
+            .class(class);
+
+        if let Some(msg) = self.on_right_press {
+            iced::widget::mouse_area(card_container)
+                .on_right_press(msg)
+                .into()
+        } else {
+            card_container.into()
+        }
     }
 }
 

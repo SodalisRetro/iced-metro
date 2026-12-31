@@ -18,6 +18,7 @@ pub struct ContentDialog<'a, Message> {
     max_width: f32,
     primary_action: Option<(String, Message)>,
     secondary_action: Option<(String, Message)>,
+    tertiary_action: Option<(String, Message)>,
     on_dismiss: Option<Message>,
 }
 
@@ -37,6 +38,7 @@ impl<'a, Message: Clone + 'a> ContentDialog<'a, Message> {
             max_width: 600.0,
             primary_action: None,
             secondary_action: None,
+            tertiary_action: None,
             on_dismiss: None,
         }
     }
@@ -56,6 +58,7 @@ impl<'a, Message: Clone + 'a> ContentDialog<'a, Message> {
             max_width: 600.0,
             primary_action: None,
             secondary_action: None,
+            tertiary_action: None,
             on_dismiss: None,
         }
     }
@@ -85,6 +88,13 @@ impl<'a, Message: Clone + 'a> ContentDialog<'a, Message> {
     #[must_use]
     pub fn secondary_action(mut self, label: impl Into<String>, message: Message) -> Self {
         self.secondary_action = Some((label.into(), message));
+        self
+    }
+
+    /// Sets an optional tertiary (ghost) action button on the band (e.g. Cancel).
+    #[must_use]
+    pub fn tertiary_action(mut self, label: impl Into<String>, message: Message) -> Self {
+        self.tertiary_action = Some((label.into(), message));
         self
     }
 
@@ -126,7 +136,10 @@ impl<'a, Message: Clone + 'a> ContentDialog<'a, Message> {
         .max_width(self.max_width)
         .width(Length::Fill);
 
-        if self.primary_action.is_some() || self.secondary_action.is_some() {
+        if self.primary_action.is_some()
+            || self.secondary_action.is_some()
+            || self.tertiary_action.is_some()
+        {
             let mut action_row = row![iced::widget::space::horizontal()]
                 .spacing(10)
                 .align_y(Alignment::Center);
@@ -158,6 +171,19 @@ impl<'a, Message: Clone + 'a> ContentDialog<'a, Message> {
                     )
                     .class(ButtonClass::Secondary)
                     .padding(Padding::from([6, 20]))
+                    .on_press(msg),
+                );
+            }
+
+            if let Some((label, msg)) = self.tertiary_action {
+                action_row = action_row.push(
+                    button(
+                        text(label)
+                            .size(TextScale::Body.size())
+                            .font(font_for(locale, TextScale::Body.weight())),
+                    )
+                    .class(ButtonClass::Ghost)
+                    .padding(Padding::from([6, 16]))
                     .on_press(msg),
                 );
             }
